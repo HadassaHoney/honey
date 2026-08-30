@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>Combined Demo</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            max-width: 700px;
+            margin: 40px auto;
+        }
+
+        input,
+        select {
+            display: block;
+            margin: 8px 0;
+            padding: 6px;
+            width: 100%;
+        }
+
+        button {
+            padding: 10px 20px;
+            margin-top: 10px;
+        }
+
+        pre {
+            background: #f4f4f4;
+            padding: 12px;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Rural Business Advisor — Combined Demo</h2>
+
+    <label>Location</label>
+    <input id="location" value="Kondapur village, Sangareddy block, Telangana">
+
+    <label>Business Category</label>
+    <input id="business_category" value="Dairy">
+
+    <label>Available Margin Capital (₹)</label>
+    <input id="capital" type="number" value="100000">
+
+    <button onclick="runDemo()">Get Feasibility + Financial Plan</button>
+
+    <h3>Financial Plan (Person 1)</h3>
+    <pre id="financial-output">Not run yet.</pre>
+
+    <h3>Feasibility Report (Person 2)</h3>
+    <pre id="feasibility-output">Not run yet.</pre>
+
+    <script>
+        async function runDemo() {
+            const location = document.getElementById("location").value;
+            const business_category = document.getElementById("business_category").value;
+            const capital = document.getElementById("capital").value;
+
+            document.getElementById("financial-output").textContent = "Loading...";
+            document.getElementById("feasibility-output").textContent = "Loading...";
+
+            const [financialRes, feasibilityRes] = await Promise.all([
+                fetch("http://localhost:5000/api/v1/financial-plan", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        available_margin_capital: capital,
+                        business_category: business_category,
+                    }),
+                }),
+                fetch("http://localhost:5000/api/v1/feasibility", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        location: location,
+                        business_category: business_category,
+                        capital: Number(capital),
+                    }),
+                }),
+            ]);
+
+            const financialData = await financialRes.json();
+            const feasibilityData = await feasibilityRes.json();
+
+            document.getElementById("financial-output").textContent = JSON.stringify(financialData, null, 2);
+            document.getElementById("feasibility-output").textContent = JSON.stringify(feasibilityData, null, 2);
+        }
+    </script>
+</body>
+
+</html>
