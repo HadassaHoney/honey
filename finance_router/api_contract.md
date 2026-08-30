@@ -83,3 +83,35 @@ Server health check.
 
 ## GET /api/v1/feasibility/health
 Feasibility module health check — also reports `mock_mode: true/false`.
+---
+
+## POST /api/v1/report
+Convenience endpoint — returns both the financial plan and the feasibility
+report in a single call. Prefer this over calling `/api/v1/feasibility` and
+`/api/v1/financial-plan` separately.
+
+**Request body:** same as `/api/v1/feasibility`
+```json
+{
+  "location": "Kondapur village, Sangareddy block, Telangana",
+  "business_category": "Dairy",
+  "capital": 100000,
+  "language": "en"
+}
+```
+
+**Success response (200):**
+```json
+{
+  "status": "ok",
+  "mode": "mock",
+  "language": "en",
+  "location": "...",
+  "business_category": "...",
+  "financial_plan": { ... same shape as /api/v1/financial-plan response ... },
+  "feasibility_report": { ... same shape as the "report" field from /api/v1/feasibility ... },
+  "generated_at": "..."
+}
+```
+
+**Error response (400):** same error codes as `/api/v1/feasibility`

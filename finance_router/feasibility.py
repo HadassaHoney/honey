@@ -225,3 +225,64 @@ def feasibility_endpoint():
 @feasibility_bp.get("/api/v1/feasibility/health")
 def feasibility_health():
     return jsonify({"status": "ok", "mock_mode": MOCK_MODE, "model": MODEL_NAME})
+from financial_plan import create_financial_plan
+
+
+@feasibility_bp.post("/api/v1/report")
+def combined_report_endpoint():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({
+            "error": {"code": "INVALID_JSON", "message": "Request body must be a JSON object."}
+        }), 400
+
+    location = str(data.get("location") or "").strip()
+    business_category = str(data.get("business_category") or "").strip()
+    capital = data.get("capital")
+    language = str(data.get("language") or "en").strip().lower()
+
+    if not location or not business_category or capital is None:
+        return jsonify({
+            "error": {
+                "code": "MISSING_FIELDS",
+                "message": "location, business_category, and capital are all required.",
+            }
+        }), 400
+
+    try:
+        capital_float = float(capital)
+        if capital_float <= 0:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify({
+            "error": {"code": "VALIDATION_ERROR", "message": "capital must be a positive number."}
+        }), 400
+
+    if language not in SUPPORTED_LANGUAGES:
+        language = "en"
+
+    try:
+        financial_plan = create_financial_plan(
+            available_margin_capital=capital,
+            business_category=business_category,
+        )
+    except ValueError as error:
+        return jsonify({
+            "error": {"code": "VALIDATION_ERROR", "message": str(error)}
+        }), 400
+
+    from app import make_json_safe
+
+    report, mode = generate_report(location, business_category, capital_float, language)
+
+    return jsonify({
+        "status": "ok",
+        "mode": mode,
+        "language": language,
+        "location": location,
+        "business_category": business_category,
+        "financial_plan": make_json_safe(financial_plan),
+        "feasibility_report": report,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }), 200

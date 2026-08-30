@@ -61,31 +61,20 @@
             document.getElementById("financial-output").textContent = "Loading...";
             document.getElementById("feasibility-output").textContent = "Loading...";
 
-            const [financialRes, feasibilityRes] = await Promise.all([
-                fetch("http://localhost:5000/api/v1/financial-plan", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        available_margin_capital: capital,
-                        business_category: business_category,
-                    }),
+            const response = await fetch("http://localhost:5000/api/v1/report", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    location: location,
+                    business_category: business_category,
+                    capital: Number(capital),
                 }),
-                fetch("http://localhost:5000/api/v1/feasibility", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        location: location,
-                        business_category: business_category,
-                        capital: Number(capital),
-                    }),
-                }),
-            ]);
+            });
 
-            const financialData = await financialRes.json();
-            const feasibilityData = await feasibilityRes.json();
+            const data = await response.json();
 
-            document.getElementById("financial-output").textContent = JSON.stringify(financialData, null, 2);
-            document.getElementById("feasibility-output").textContent = JSON.stringify(feasibilityData, null, 2);
+            document.getElementById("financial-output").textContent = JSON.stringify(data.financial_plan, null, 2);
+            document.getElementById("feasibility-output").textContent = JSON.stringify(data.feasibility_report, null, 2);
         }
     </script>
 </body>

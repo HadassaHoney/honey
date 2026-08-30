@@ -119,5 +119,36 @@ class TestFeasibilityApi(unittest.TestCase):
             )
         finally:
             feasibility.MOCK_MODE = original_mock_mode
+    def test_combined_report_endpoint_returns_both_plans(self):
+        response = self.client.post(
+            "/api/v1/report",
+            json={
+                "location": "Kondapur village, Telangana",
+                "business_category": "Dairy",
+                "capital": 100000,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        data = response.get_json()
+        assert isinstance(data, dict)
+        self.assertIn("financial_plan", data)
+        self.assertIn("feasibility_report", data)
+        self.assertEqual(
+            data["financial_plan"]["application_readiness"],
+            "ready_for_channel_partner_assessment",
+        )
+        self.assertIn("executive_summary", data["feasibility_report"])
+
+    def test_combined_report_requires_fields(self):
+        response = self.client.post(
+            "/api/v1/report",
+            json={"business_category": "Dairy", "capital": 100000},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        data = response.get_json()
+        self.assertEqual(data["error"]["code"], "MISSING_FIELDS")
 if __name__ == "__main__":
     unittest.main()
